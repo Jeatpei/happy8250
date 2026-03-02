@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>名偵探柯南：小偵探閱讀闖關大挑戰 (第二關)</title>
+    <style>
+        body {
+            font-family: '微軟正黑體', sans-serif;
+            background-color: #FFFDE7; /* 少年偵探團徽章的暖黃背景 */
+            color: #002147;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: #FFFFFF;
+            width: 90%;
+            max-width: 600px;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+            text-align: center;
+            border: 5px solid #FBC02D; /* 徽章金黃色邊框 */
+            position: relative;
+            overflow: hidden;
+        }
+        /* 裝飾用的頂部藍色帶 */
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 15px;
+            background-color: #003366;
+            border-bottom-left-radius: 10px;
+            border-bottom-right-radius: 10px;
+        }
+        h1 {
+            color: #003366; 
+            font-size: 28px;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+        .question-text {
+            font-size: 22px;
+            font-weight: bold;
+            margin: 20px 0;
+            line-height: 1.5;
+            color: #333333;
+        }
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .option-btn {
+            background-color: #FFF9C4;
+            border: 2px solid #FBC02D;
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 20px;
+            color: #3E2723;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+        .option-btn:hover {
+            background-color: #FBC02D;
+            color: #FFFFFF;
+            transform: scale(1.02);
+        }
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            font-size: 16px;
+            color: #795548;
+            font-weight: bold;
+        }
+        #result-screen {
+            display: none;
+        }
+        .restart-btn {
+            background-color: #003366;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 15px 30px;
+            font-size: 20px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+        .restart-btn:hover {
+            background-color: #002244;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="quiz-container">
+    <h1>🛹 柯南闖關大挑戰 (第二關)</h1>
+    <div id="quiz-screen">
+        <div class="question-text" id="question">題目載入中...</div>
+        <div class="options-container" id="options">
+            </div>
+        <div class="status-bar">
+            <span id="progress">進度: 1 / 5</span>
+            <span id="score-display">目前分數: 0</span>
+        </div>
+    </div>
+
+    <div id="result-screen">
+        <h2 id="final-message">測驗結束！</h2>
+        <div class="question-text" id="final-score">你的分數是: 0 分</div>
+        <button class="restart-btn" onclick="restartQuiz()">再挑戰一次</button>
+    </div>
+</div>
+
+<script>
+    // 全新的 5 題題庫：配角、對手與道具
+    const quizData = [
+        {
+            question: "少年偵探團裡面，戴著髮箍、非常勇敢可愛的小女孩是誰？",
+            options: ["小蘭", "灰原哀", "步美"],
+            answer: "步美"
+        },
+        {
+            question: "和新一齊名的「關西高中生偵探」，皮膚黑黑的男生是誰？",
+            options: ["毛利小五郎", "服部平次", "怪盜基德"],
+            answer: "服部平次"
+        },
+        {
+            question: "穿著全白西裝、戴著白色高禮帽的超厲害小偷是誰？",
+            options: ["怪盜基德", "琴酒", "伏特加"],
+            answer: "怪盜基德"
+        },
+        {
+            question: "小蘭姐姐最厲害的武術是什麼？",
+            options: ["跆拳道", "柔道", "空手道"],
+            answer: "空手道"
+        },
+        {
+            question: "柯南腳上穿的，轉動轉盤就可以增強踢力的道具是什麼？",
+            options: ["太陽能滑板", "超級直排輪", "增強踢力球鞋"],
+            answer: "增強踢力球鞋"
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    const questionEl = document.getElementById('question');
+    const optionsEl = document.getElementById('options');
+    const progressEl = document.getElementById('progress');
+    const scoreDisplayEl = document.getElementById('score-display');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const finalScoreEl = document.getElementById('final-score');
+    const finalMessageEl = document.getElementById('final-message');
+
+    function loadQuestion() {
+        const currentQuizData = quizData[currentQuestionIndex];
+        questionEl.innerText = currentQuizData.question;
+        optionsEl.innerHTML = '';
+
+        currentQuizData.options.forEach(option => {
+            const button = document.createElement('button');
+            button.innerText = option;
+            button.classList.add('option-btn');
+            button.onclick = () => selectAnswer(option, currentQuizData.answer);
+            optionsEl.appendChild(button);
+        });
+
+        progressEl.innerText = `進度: ${currentQuestionIndex + 1} / ${quizData.length}`;
+        scoreDisplayEl.innerText = `目前分數: ${score}`;
+    }
+
+    function selectAnswer(selected, correct) {
+        if (selected === correct) {
+            score += 20; 
+        }
+        
+        currentQuestionIndex++;
+
+        if (currentQuestionIndex < quizData.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        quizScreen.style.display = 'none';
+        resultScreen.style.display = 'block';
+        finalScoreEl.innerText = `你的分數是: ${score} 分`;
+        
+        if(score === 100) {
+            finalMessageEl.innerText = "🎖️ 滿分！你具備加入少年偵探團的資格！";
+        } else if(score >= 60) {
+            finalMessageEl.innerText = "👍 觀察力不錯！繼續運用道具找線索吧！";
+        } else {
+            finalMessageEl.innerText = "💪 哎呀！再去重看一次漫畫複習吧！";
+        }
+    }
+
+    function restartQuiz() {
+        currentQuestionIndex = 0;
+        score = 0;
+        quizScreen.style.display = 'block';
+        resultScreen.style.display = 'none';
+        loadQuestion();
+    }
+
+    // 啟動教案
+    loadQuestion();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>閱讀闖關園遊會大廳</title>
+    <style>
+        body {
+            font-family: '微軟正黑體', sans-serif;
+            background-color: #E8F5E9; /* 活潑的淺綠色背景 */
+            color: #2E7D32;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .container {
+            background-color: #FFFFFF;
+            width: 90%;
+            max-width: 600px;
+            padding: 30px 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+            text-align: center;
+            border: 6px dashed #4CAF50; /* 園遊會風格的虛線邊框 */
+            box-sizing: border-box;
+        }
+        h1 {
+            color: #D32F2F;
+            font-size: 32px;
+            margin-bottom: 5px;
+            margin-top: 10px;
+        }
+        .subtitle {
+            font-size: 18px;
+            color: #555555;
+            margin-bottom: 25px;
+            font-weight: bold;
+        }
+        .menu-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .menu-btn {
+            border-radius: 15px;
+            padding: 20px 15px;
+            font-size: 22px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.1s;
+            border: 3px solid transparent;
+            -webkit-tap-highlight-color: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        /* 屁屁偵探風格按鈕 */
+        .btn-butt {
+            background-color: #FFE082;
+            color: #3E2723;
+            border-color: #FFB300;
+        }
+        .btn-butt:active {
+            background-color: #FFCA28;
+            transform: scale(0.98);
+        }
+        /* 柯南風格按鈕 */
+        .btn-conan {
+            background-color: #E3F2FD;
+            color: #002147;
+            border-color: #1976D2;
+        }
+        .btn-conan:active {
+            background-color: #BBDEFB;
+            transform: scale(0.98);
+        }
+        /* 底部裝飾 */
+        .footer-deco {
+            margin-top: 25px;
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎪 閱讀闖關園遊會</h1>
+    <div class="subtitle">請選擇你要挑戰的關卡！</div>
+    
+    <div class="menu-grid">
+        <button class="menu-btn btn-butt" onclick="window.location.href='quiz.html'">
+            🔍 屁屁偵探 (第一關)
+        </button>
+        
+        <button class="menu-btn btn-butt" onclick="window.location.href='quiz2.html'">
+            ☕ 屁屁偵探 (第二關)
+        </button>
+        
+        <button class="menu-btn btn-conan" onclick="window.location.href='conan_quiz.html'">
+            👓 名偵探柯南 (第一關)
+        </button>
+        
+        <button class="menu-btn btn-conan" onclick="window.location.href='conan_quiz_2.html'">
+            🛹 名偵探柯南 (第二關)
+        </button>
+    </div>
+
+    <div class="footer-deco">🎈 📚 🎯</div>
+</div>
+
+</body>
+</html>
