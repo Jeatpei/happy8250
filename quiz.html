@@ -56,10 +56,6 @@
             font-weight: bold;
             -webkit-tap-highlight-color: transparent;
         }
-        .option-btn:hover {
-            background-color: #FFCA28;
-            transform: scale(1.02);
-        }
         .option-btn:active {
             background-color: #FFB300;
             transform: scale(0.98);
@@ -76,20 +72,34 @@
         #result-screen {
             display: none;
         }
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
         .restart-btn {
+            background-color: #FF7043;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 18px;
+            font-size: 20px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .home-btn {
             background-color: #4CAF50;
             color: white;
             border: none;
             border-radius: 12px;
-            padding: 18px 30px;
+            padding: 18px;
             font-size: 20px;
             cursor: pointer;
-            margin-top: 20px;
             font-weight: bold;
-            width: 100%;
         }
-        .restart-btn:active {
-            background-color: #388E3C;
+        .restart-btn:active, .home-btn:active {
+            opacity: 0.8;
             transform: scale(0.98);
         }
     </style>
@@ -100,8 +110,7 @@
     <h1>🔍 屁屁偵探闖關大挑戰</h1>
     <div id="quiz-screen">
         <div class="question-text" id="question">題目載入中...</div>
-        <div class="options-container" id="options">
-            </div>
+        <div id="options" class="options-container"></div>
         <div class="status-bar">
             <span id="progress">進度: 1 / 5</span>
             <span id="score-display">目前分數: 0</span>
@@ -111,91 +120,47 @@
     <div id="result-screen">
         <h2 id="final-message">測驗結束！</h2>
         <div class="question-text" id="final-score">你的分數是: 0 分</div>
-        <button class="restart-btn" onclick="restartQuiz()">再玩一次</button>
+        <div class="btn-group">
+            <button class="restart-btn" onclick="restartQuiz()">再玩一次</button>
+            <button class="home-btn" onclick="window.location.href='index.html'">🏠 回到闖關大廳</button>
+        </div>
     </div>
 </div>
 
 <script>
-    // --- 音效引擎 (Web Audio API) 已修復變數名稱衝突 ---
+    // --- 音效引擎 (已修復變數衝突) ---
     const MyAudioContext = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
 
     function initAudio() {
-        if (!audioCtx) {
-            audioCtx = new MyAudioContext();
-        }
-        if (audioCtx.state === 'suspended') {
-            audioCtx.resume();
-        }
+        if (!audioCtx) audioCtx = new MyAudioContext();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
     }
 
     function playTone(frequency, type, duration, startTime = 0) {
         if (!audioCtx) return;
-        const oscillator = audioCtx.createOscillator();
-        const gainNode = audioCtx.createGain();
-        oscillator.type = type;
-        oscillator.frequency.setValueAtTime(frequency, audioCtx.currentTime + startTime);
-        
-        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime + startTime); 
-        gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + startTime + duration);
-        
-        oscillator.connect(gainNode);
-        gainNode.connect(audioCtx.destination);
-        
-        oscillator.start(audioCtx.currentTime + startTime);
-        oscillator.stop(audioCtx.currentTime + startTime + duration);
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(frequency, audioCtx.currentTime + startTime);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime + startTime); 
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + startTime + duration);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + startTime);
+        osc.stop(audioCtx.currentTime + startTime + duration);
     }
 
-    function playCorrectSound() {
-        initAudio();
-        // 答對音效：清脆雙音 (叮-咚)
-        playTone(659.25, 'sine', 0.1, 0);       // Mi
-        playTone(880.00, 'sine', 0.2, 0.1);     // La
-    }
+    function playCorrect() { initAudio(); playTone(659, 'sine', 0.1, 0); playTone(880, 'sine', 0.2, 0.1); }
+    function playWrong() { initAudio(); playTone(200, 'sawtooth', 0.15, 0); playTone(150, 'sawtooth', 0.25, 0.15); }
+    function playPass() { initAudio(); playTone(523, 'sine', 0.15, 0); playTone(659, 'sine', 0.15, 0.15); playTone(783, 'sine', 0.15, 0.3); playTone(1046, 'sine', 0.5, 0.45); }
 
-    function playWrongSound() {
-        initAudio();
-        // 答錯音效：低沉短音 (叭噗)
-        playTone(200, 'sawtooth', 0.15, 0);     
-        playTone(150, 'sawtooth', 0.25, 0.15);  
-    }
-
-    function playPassSound() {
-        initAudio();
-        // 過關音效：歡樂和弦 (Do-Mi-So-Do)
-        playTone(523.25, 'sine', 0.15, 0);      // Do
-        playTone(659.25, 'sine', 0.15, 0.15);   // Mi
-        playTone(783.99, 'sine', 0.15, 0.3);    // So
-        playTone(1046.50, 'sine', 0.5, 0.45);   // 高音 Do
-    }
-    // ---------------------------------
-
+    // --- 題庫資料 ---
     const quizData = [
-        {
-            question: "屁屁偵探的臉長得像什麼形狀？",
-            options: ["蘋果", "屁股", "愛心"],
-            answer: "屁股"
-        },
-        {
-            question: "屁屁偵探最喜歡吃什麼點心？",
-            options: ["巧克力蛋糕", "地瓜派", "草莓冰淇淋"],
-            answer: "地瓜派"
-        },
-        {
-            question: "屁屁偵探最喜歡喝什麼熱熱的飲料？",
-            options: ["熱牛奶", "熱可可", "熱紅茶"],
-            answer: "熱紅茶"
-        },
-        {
-            question: "屁屁偵探發現線索時，最常說的口頭禪是什麼？",
-            options: ["「真相只有一個！」", "「嗯哼，有可疑的氣味喔。」", "「原來如此！」"],
-            answer: "「嗯哼，有可疑的氣味喔。」"
-        },
-        {
-            question: "屁屁偵探準備放大絕招打敗壞人時，會說哪一句話？",
-            options: ["「抱歉，容我失禮了！」", "「看我的厲害！」", "「你逃不掉了！」"],
-            answer: "「抱歉，容我失禮了！」"
-        }
+        { question: "屁屁偵探的臉長得像什麼形狀？", options: ["蘋果", "屁股", "愛心"], answer: "屁股" },
+        { question: "屁屁偵探最喜歡吃什麼點心？", options: ["巧克力蛋糕", "地瓜派", "草莓冰淇淋"], answer: "地瓜派" },
+        { question: "屁屁偵探最喜歡喝什麼熱熱的飲料？", options: ["熱牛奶", "熱可可", "熱紅茶"], answer: "熱紅茶" },
+        { question: "屁屁偵探發現線索時，最常說的口頭禪是什麼？", options: ["「真相只有一個！」", "「嗯哼，有可疑的氣味喔。」", "「原來如此！」"], answer: "「嗯哼，有可疑的氣味喔。」" },
+        { question: "屁屁偵探準備放大絕招打敗壞人時，會說哪一句話？", options: ["「抱歉，容我失禮了！」", "「看我的厲害！」", "「你逃不掉了！」"], answer: "「抱歉，容我失禮了！」" }
     ];
 
     let currentQuestionIndex = 0;
@@ -211,78 +176,47 @@
     const finalMessageEl = document.getElementById('final-message');
 
     function loadQuestion() {
-        const currentQuizData = quizData[currentQuestionIndex];
-        questionEl.innerText = currentQuizData.question;
+        const data = quizData[currentQuestionIndex];
+        questionEl.innerText = data.question;
         optionsEl.innerHTML = '';
-
-        currentQuizData.options.forEach(option => {
-            const button = document.createElement('button');
-            button.innerText = option;
-            button.classList.add('option-btn');
-            
-            button.onclick = () => {
-                initAudio(); // 確保解鎖裝置音效權限
-                selectAnswer(option, currentQuizData.answer);
-            };
-            optionsEl.appendChild(button);
+        data.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.className = 'option-btn';
+            btn.onclick = () => { initAudio(); selectAnswer(opt, data.answer); };
+            optionsEl.appendChild(btn);
         });
-
         progressEl.innerText = `進度: ${currentQuestionIndex + 1} / ${quizData.length}`;
         scoreDisplayEl.innerText = `目前分數: ${score}`;
     }
 
-    function selectAnswer(selected, correct) {
-        // 禁用所有按鈕防止連點
-        const buttons = document.querySelectorAll('.option-btn');
-        buttons.forEach(btn => btn.disabled = true);
-
-        if (selected === correct) {
-            score += 20; 
-            playCorrectSound(); 
-        } else {
-            playWrongSound();   
-        }
-        
+    function selectAnswer(sel, cor) {
+        document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+        if (sel === cor) { score += 20; playCorrect(); } else { playWrong(); }
         currentQuestionIndex++;
-
         setTimeout(() => {
-            if (currentQuestionIndex < quizData.length) {
-                loadQuestion();
-            } else {
-                showResult();
-            }
-        }, 300);
+            if (currentQuestionIndex < quizData.length) loadQuestion();
+            else showResult();
+        }, 400);
     }
 
     function showResult() {
         quizScreen.style.display = 'none';
         resultScreen.style.display = 'block';
         finalScoreEl.innerText = `你的分數是: ${score} 分`;
-        
-        if(score === 100) {
-            finalMessageEl.innerText = "🏆 太厲害了！你是完美的榮譽偵探！";
-        } else if(score >= 60) {
-            finalMessageEl.innerText = "👍 表現不錯！繼續努力觀察線索！";
-        } else {
-            finalMessageEl.innerText = "💪 哎呀！再去重看一次繪本吧！";
-        }
-
-        if(score >= 60) {
-            setTimeout(playPassSound, 200);
-        }
+        if(score === 100) finalMessageEl.innerText = "🏆 太厲害了！你是完美的榮譽偵探！";
+        else if(score >= 60) finalMessageEl.innerText = "👍 表現不錯！繼續努力觀察線索！";
+        else finalMessageEl.innerText = "💪 哎呀！再去重看一次繪本吧！";
+        if(score >= 60) setTimeout(playPass, 200);
     }
 
     function restartQuiz() {
-        currentQuestionIndex = 0;
-        score = 0;
-        quizScreen.style.display = 'block';
-        resultScreen.style.display = 'none';
+        currentQuestionIndex = 0; score = 0;
+        quizScreen.style.display = 'block'; resultScreen.style.display = 'none';
         loadQuestion();
     }
 
-    // 初始化遊戲
     loadQuestion();
 </script>
-
 </body>
 </html>
